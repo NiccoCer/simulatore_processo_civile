@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simulatore processo civile</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg-main: #f3f4f6;
+      --bg-card: #ffffff;
+      --border: #e5e7eb;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* MENU LATERALE */
+
+    .side-menu {
+      position: fixed;
+      top: 0;
+      left: -220px;
+      width: 200px;
+      height: 100vh;
+      background: #111827;
+      color: #f9fafb;
+      padding: 60px 16px 16px;
+      transition: left 0.2s ease;
+      z-index: 30;
+    }
+
+    .side-menu.open {
+      left: 0;
+    }
+
+    .side-menu ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .side-menu li {
+      margin-bottom: 10px;
+    }
+
+    .side-menu a {
+      color: #e5e7eb;
+      text-decoration: none;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .side-menu a .icon {
+      width: 16px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .side-menu a.active {
+      background: #1f2937;
+      font-weight: 600;
+    }
+
+    .side-menu a:hover {
+      background: #1f2937;
+    }
+
+    /* WRAPPER CHE SI MUOVE (HEADER + MAIN) */
+
+    .page-wrapper {
+      transition: transform 0.2s ease;
+      transform-origin: left center;
+    }
+
+    .page-wrapper.shifted {
+      transform: translateX(180px) scale(0.96);
+    }
+
+    /* HEADER + HAMBURGER */
+
+    header {
+      background: linear-gradient(120deg, #1e3a8a, #1d4ed8);
+      color: #fff;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .brand-title {
+      display: block;
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .brand-subtitle {
+      display: block;
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .hamburger {
+      width: 40px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .hamburger span {
+      display: block;
+      height: 3px;
+      width: 100%;
+      background: #e5e7eb;
+      border-radius: 999px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .hamburger.active span:nth-child(1) {
+      transform: translateY(4px) rotate(45deg);
+    }
+
+    .hamburger.active span:nth-child(2) {
+      opacity: 0;
+    }
+
+    .hamburger.active span:nth-child(3) {
+      transform: translateY(-4px) rotate(-45deg);
+    }
+
+    main {
+      padding: 16px 24px 24px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* Punto A - Dashboard */
+
+    .dashboard {
+      background: var(--bg-card);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: flex;
+      gap: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .dashboard-card {
+      flex: 1;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      background: #f9fafb;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dashboard-card h3 {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .dashboard-card p {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #ecfeff;
+      color: #0f766e;
+      border: 1px solid #a5f3fc;
+    }
+
+    /* Punto B - layout 3 colonne */
+
+    .simulation {
+      display: grid;
+      grid-template-columns: 1.1fr 1.5fr 1.2fr;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 14px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      height: 72vh;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .panel-content {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+      font-size: 13px;
+    }
+
+    h4 {
+      margin: 10px 0 4px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    ul {
+      margin: 4px 0 8px;
+      padding-left: 18px;
+    }
+
+    li { margin-bottom: 3px; }
+
+    .timeline {
+      border-left: 2px solid #d1d5db;
+      padding-left: 10px;
+      margin-top: 4px;
+    }
+
+    .timeline-item {
+      margin-bottom: 6px;
+      position: relative;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -11px;
+      top: 4px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .bubble {
+      background: #f3f4f6;
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+    }
+
+    .bubble strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .choices {
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .choices button {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      background: #e5e7eb;
+      font-size: 12px;
+      color: #4b5563;
+      cursor: pointer;
+    }
+
+    .choices button.selected {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    .status-label {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .js-output {
+      margin-top: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #e0f2fe;
+      border: 1px solid #93c5fd;
+      font-size: 12px;
+      color: #1e3a8a;
+      min-height: 32px;
+    }
+
+    .explanation-block {
+      margin-bottom: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+    }
+
+    .explanation-block strong {
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Responsive */
+
+    @media (max-width: 1024px) {
+      .simulation {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        height: auto;
+        max-height: 420px;
+      }
+
+      .dashboard {
+        flex-direction: column;
+      }
+
+      .page-wrapper.shifted {
+        transform: translateX(160px) scale(0.96);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- MENU LATERALE -->
+  <nav class="side-menu" id="sideMenu" aria-label="Menu principale">
+    <ul>
+      <li>
+        <a href="#dashboard" class="active">
+          <span class="icon">🏠</span>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li>
+        <a href="#menu-dati">
+          <span class="icon">📊</span>
+          <span>Dati</span>
+        </a>
+      </li>
+      <li>
+        <a href="#menu-documenti">
+          <span class="icon">📄</span>
+          <span>Documenti</span>
+        </a>
+      </li>
+      <li>
+        <a href="#menu-atti">
+          <span class="icon">📝</span>
+          <span>Atti</span>
+        </a>
+      </li>
+      <li>
+        <a href="#menu-casi">
+          <span class="icon">⚖️</span>
+          <span>Casi</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- WRAPPER: HEADER + MAIN -->
+  <div class="page-wrapper" id="pageWrapper">
+    <header>
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-title">Simulatore didattico di procedimento civile</span>
+          <span class="brand-subtitle">Interfaccia utente e modalità di interazione</span>
+        </div>
+        <button class="hamburger" id="hamburgerBtn" aria-label="Apri menù di navigazione">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Ancore solo per collegate il menù, fuori vista reale -->
+      <div id="dashboard"></div>
+      <div id="menu-dati"></div>
+      <div id="menu-documenti"></div>
+      <div id="menu-atti"></div>
+      <div id="menu-casi"></div>
+
+      <!-- PUNTO A: DASHBOARD -->
+      <section class="dashboard" aria-label="Stato simulazione">
+        <div class="dashboard-card" id="cardStato">
+          <h3>Stato del procedimento</h3>
+          <p><span class="tag" id="statoProcedimento">Introduzione del ricorso</span></p>
+          <p class="panel-subtitle" id="statoDescrizione">
+            Fase iniziale: deposito del ricorso e prime difese.
+          </p>
+        </div>
+        <div class="dashboard-card">
+          <h3>Ruolo assegnato all'utente</h3>
+          <p id="ruoloUtente">Avvocato difensore</p>
+          <p class="panel-subtitle">
+            L'utente assume il ruolo di difensore del convenuto.
+          </p>
+        </div>
+        <div class="dashboard-card">
+          <h3>Obiettivi didattici</h3>
+          <p>- Comprendere la sequenza delle fasi del processo civile.</p>
+          <p>- Valutare l'effetto delle scelte processuali.</p>
+          <p class="panel-subtitle">
+            Il sistema restituisce un feedback sintetico sulle decisioni prese.
+          </p>
+        </div>
+      </section>
+
+      <!-- PUNTO B: SIMULAZIONE A 3 COLONNE -->
+      <section class="simulation" aria-label="Area simulazione">
+        <!-- COLONNA SINISTRA: ATTI / PROVE -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Atti e prove</div>
+              <div class="panel-subtitle">
+                Documenti, testimonianze, timeline degli eventi
+              </div>
+            </div>
+            <span class="pill">Area A</span>
+          </div>
+          <div class="panel-content">
+            <h4>Scenario attuale</h4>
+            <p id="scenarioText">
+              Il locatore agisce per ottenere la risoluzione del contratto di
+              locazione per presunto inadempimento del conduttore. Il tuo assistito
+              è il conduttore.
+            </p>
+
+            <h4>Documenti</h4>
+            <ul>
+              <li>Contratto di locazione del 01/03/2024 (durata 4 anni).</li>
+              <li>Atto di citazione per inadempimento contrattuale.</li>
+              <li>Comparsa di risposta del convenuto.</li>
+              <li>Estratto pagamenti canoni degli ultimi 12 mesi.</li>
+            </ul>
+
+            <h4>Testimonianze</h4>
+            <ul>
+              <li>Testimone 1 – Vicino di casa (uso dell'immobile).</li>
+              <li>Testimone 2 – Amministratore di condominio.</li>
+            </ul>
+
+            <h4>Timeline degli eventi</h4>
+            <div class="timeline">
+              <div class="timeline-item">
+                <strong>01/03/2024</strong><br />
+                Stipula del contratto di locazione.
+              </div>
+              <div class="timeline-item">
+                <strong>15/07/2024</strong><br />
+                Prima contestazione scritta del locatore.
+              </div>
+              <div class="timeline-item">
+                <strong>10/09/2024</strong><br />
+                Deposito del ricorso introduttivo.
+              </div>
+              <div class="timeline-item">
+                <strong>05/11/2024</strong><br />
+                Fissazione udienza di prima comparizione.
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- COLONNA CENTRALE: SIMULAZIONE -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Simulazione udienza</div>
+              <div class="panel-subtitle">
+                Udienza, interrogatorio, output del sistema e scelte dell'utente
+              </div>
+            </div>
+            <span class="pill">Area B</span>
+          </div>
+          <div class="panel-content">
+            <div class="bubble" id="bubbleGiudice">
+              <strong>Giudice</strong>
+              Si dichiara aperta l'udienza di prima comparizione delle parti.
+            </div>
+
+            <div class="bubble" id="bubbleAttore">
+              <strong>Difensore dell'attore</strong>
+              Insiste per la risoluzione del contratto, sostenendo un grave
+              inadempimento nei pagamenti.
+            </div>
+
+            <div class="bubble">
+              <strong>Il tuo ruolo (avvocato difensore)</strong>
+              Seleziona una strategia processuale per questa fase.
+            </div>
+
+            <div class="choices" id="choices">
+              <button type="button" data-choice="eccezione_inammissibilita">
+                Sollevare eccezione di inammissibilità del ricorso
+              </button>
+              <button type="button" data-choice="pagamenti_regolari">
+                Insistere sulla regolarità dei pagamenti
+              </button>
+              <button type="button" data-choice="chiedere_termini">
+                Chiedere termine per produrre ulteriore documentazione
+              </button>
+              <button type="button" data-choice="proposta_conciliazione">
+                Formulare proposta di conciliazione
+              </button>
+            </div>
+
+            <span class="status-label" id="statusLabel">
+              Nessuna scelta effettuata.
+            </span>
+
+            <div class="js-output" id="jsOutput"></div>
+          </div>
+        </article>
+
+        <!-- COLONNA DESTRA: SPIEGAZIONE E FEEDBACK -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Spiegazione</div>
+              <div class="panel-subtitle">
+                Motivazioni giuridiche, norme applicate, feedback
+              </div>
+            </div>
+            <span class="pill">Area C</span>
+          </div>
+          <div class="panel-content" id="explanationPanel">
+            <div class="explanation-block">
+              <strong>Motivazioni giuridiche</strong>
+              <span id="motivazioneText">
+                Seleziona una scelta nella colonna centrale per visualizzare
+                una possibile motivazione giuridica.
+              </span>
+            </div>
+
+            <div class="explanation-block">
+              <strong>Norme applicate</strong>
+              <ul id="normeList">
+                <li>Art. 1321 c.c. – Nozione di contratto.</li>
+                <li>Art. 1453 c.c. – Risoluzione per inadempimento.</li>
+                <li>Norme del codice di procedura civile sulla trattazione.</li>
+              </ul>
+            </div>
+
+            <div class="explanation-block">
+              <strong>Feedback didattico</strong>
+              <span id="feedbackText">
+                Il feedback sulla scelta operata verrà mostrato qui.
+              </span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // HAMBURGER + MENU LATERALE + SHIFT HEADER+MAIN
+    const hamburgerBtn = document.getElementById("hamburgerBtn");
+    const sideMenu = document.getElementById("sideMenu");
+    const pageWrapper = document.getElementById("pageWrapper");
+
+    hamburgerBtn.addEventListener("click", () => {
+      hamburgerBtn.classList.toggle("active");
+      sideMenu.classList.toggle("open");
+      pageWrapper.classList.toggle("shifted");
+    });
+
+    sideMenu.addEventListener("click", (event) => {
+      const link = event.target.closest("a");
+      if (!link) return;
+
+      for (const a of sideMenu.querySelectorAll("a")) {
+        a.classList.remove("active");
+      }
+      link.classList.add("active");
+
+      hamburgerBtn.classList.remove("active");
+      sideMenu.classList.remove("open");
+      pageWrapper.classList.remove("shifted");
+    });
+
+    // Stato minimo della simulazione
+    const statoProcedimentoEl = document.getElementById("statoProcedimento");
+    const statoDescrizioneEl = document.getElementById("statoDescrizione");
+    const statusLabel = document.getElementById("statusLabel");
+    const jsOutput = document.getElementById("jsOutput");
+    const motivazioneText = document.getElementById("motivazioneText");
+    const feedbackText = document.getElementById("feedbackText");
+    const choicesContainer = document.getElementById("choices");
+
+    const sceltaToData = {
+      eccezione_inammissibilita: {
+        stato: "Difesa e controdeduzioni",
+        statoDescrizione:
+          "Il giudice esamina le eccezioni preliminari e decide se proseguire alla fase successiva.",
+        output:
+          "Hai scelto di sollevare un'eccezione di inammissibilità del ricorso, contestando i presupposti processuali dell'azione.",
+        motivazione:
+          "La scelta di sollevare un'eccezione preliminare mira a bloccare il giudizio in radice, facendo leva su vizi di forma o di rito.",
+        feedback:
+          "Strategia utile se supportata da elementi normativi solidi; in caso contrario, potrebbe essere percepita come dilatoria."
+      },
+      pagamenti_regolari: {
+        stato: "Dibattimento",
+        statoDescrizione:
+          "Si entra nel merito del rapporto contrattuale e della gravità dell'eventuale inadempimento.",
+        output:
+          "Hai scelto di insistire sulla regolarità dei pagamenti, spostando il focus sulla valutazione del comportamento del conduttore.",
+        motivazione:
+          "Con questa strategia solleciti una valutazione di merito, presentando documentazione a sostegno dell'adempimento.",
+        feedback:
+          "Approccio coerente con la difesa nel merito; risulta efficace se gli atti e le prove confermano la tua ricostruzione."
+      },
+      chiedere_termini: {
+        stato: "Dibattimento",
+        statoDescrizione:
+          "Il giudice valuta la richiesta di termine e può rinviare l'udienza per permettere integrazioni istruttorie.",
+        output:
+          "Hai chiesto un termine per produrre ulteriore documentazione a supporto della posizione del tuo assistito.",
+        motivazione:
+          "La richiesta di termine consente di completare il quadro probatorio, ma deve essere giustificata e tempestiva.",
+        feedback:
+          "Scelta prudente quando il fascicolo non è completo; un uso eccessivo dei rinvii può però rallentare il processo."
+      },
+      proposta_conciliazione: {
+        stato: "Tentativo di conciliazione",
+        statoDescrizione:
+          "Le parti valutano una soluzione negoziale alternativa alla decisione giudiziale.",
+        output:
+          "Hai formulato una proposta di conciliazione, cercando di chiudere la lite con un accordo.",
+        motivazione:
+          "La conciliazione valorizza l'autonomia delle parti e può ridurre tempi e costi del contenzioso.",
+        feedback:
+          "Opzione apprezzata in ottica deflattiva; deve però tenere conto dell'interesse concreto del cliente e della sostenibilità dell'accordo."
+      }
+    };
+
+    function aggiornaInterfacciaPerScelta(key) {
+      const data = sceltaToData[key];
+      if (!data) return;
+
+      statoProcedimentoEl.textContent = data.stato;
+      statoDescrizioneEl.textContent = data.statoDescrizione;
+      jsOutput.textContent = data.output;
+      motivazioneText.textContent = data.motivazione;
+      feedbackText.textContent = data.feedback;
+      statusLabel.textContent = "Scelta selezionata: " + data.output;
+    }
+
+    choicesContainer.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-choice]");
+      if (!button) return;
+
+      for (const btn of choicesContainer.querySelectorAll("button")) {
+        btn.classList.remove("selected");
+      }
+      button.classList.add("selected");
+
+      const choiceKey = button.getAttribute("data-choice");
+      aggiornaInterfacciaPerScelta(choiceKey);
+    });
+
+    jsOutput.textContent =
+      "Seleziona una delle strategie nella colonna centrale per vedere come cambia lo stato del procedimento e il feedback.";
+  </script>
+</body>
+</html>
